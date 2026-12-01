@@ -55,6 +55,7 @@ import { GradeInspector } from './video-editor/inspectors/GradeInspector'
 import { MediaInspector } from './video-editor/inspectors/MediaInspector'
 import { MomentsInspector } from './video-editor/inspectors/MomentsInspector'
 import { MusicInspector } from './video-editor/inspectors/MusicInspector'
+import { DEFAULT_MUSIC, normalizeMusic, soundRenderFields } from './video-editor/sound'
 import { OverlayInspector } from './video-editor/inspectors/OverlayInspector'
 import { PostCaptionInspector } from './video-editor/inspectors/PostCaptionInspector'
 import { TranscriptInspector } from './video-editor/inspectors/TranscriptInspector'
@@ -157,8 +158,9 @@ export default function VideoEditor({ piece = null, embedded = false, onBack = n
   // to the tenant's brand primary too (brandRenderVideo.js), so preview == bake.
   const [caption, setCaptionState] = useState({ preset: 'karaoke', position: 'bottom', size: 'medium', accent: null, anim: 'none', style: 'bold' })
   const [overlays, setOverlays] = useState([])
-  // Music bed (WS3.3): trackId null = no music. volume 0..1; duck/fade default on.
-  const [music, setMusic] = useState({ trackId: null, volume: 0.22, duck: true, fade: true })
+  // Sound choice + music bed (video-editor/sound.js): sound is original | music
+  // | none; trackId/volume/fade apply when sound is 'music'.
+  const [music, setMusic] = useState(DEFAULT_MUSIC)
   const [cuts, setCuts] = useState([])   // edit-by-transcript: clip-relative removed ranges
   const [historyOpen, setHistoryOpen] = useState(false)
   const [revisions, setRevisions] = useState([])
@@ -265,7 +267,7 @@ export default function VideoEditor({ piece = null, embedded = false, onBack = n
         if (Number.isFinite(d.startSec)) { setStartSec(d.startSec); draftStartSec = d.startSec }
         if (Number.isFinite(d.endSec)) setEndSec(d.endSec)
         if (Array.isArray(d.cuts)) setCuts(d.cuts)
-        if (d.music) setMusic(d.music)
+        if (d.music) setMusic(normalizeMusic(d.music))
         // Restore hand-edited caption lines. Only when the user actually edited
         // them (captionsEdited) — an unedited draft re-seeds cleanly from the
         // current transcript below. Setting the ref true stops the seed effect
@@ -386,7 +388,7 @@ export default function VideoEditor({ piece = null, embedded = false, onBack = n
     setStartSec(snap.startSec)
     setEndSec(snap.endSec)
     setCuts(snap.cuts || [])
-    setMusic(snap.music || { trackId: null, volume: 0.22, duck: true, fade: true })
+    setMusic(normalizeMusic(snap.music))
     setCaptionLines(snap.captionLines || [])
     setCaptionsEdited(!!snap.captionsEdited)
     captionsEditedRef.current = !!snap.captionsEdited
@@ -408,7 +410,7 @@ export default function VideoEditor({ piece = null, embedded = false, onBack = n
     if (Number.isFinite(d.startSec)) setStartSec(d.startSec)
     if (Number.isFinite(d.endSec)) setEndSec(d.endSec)
     if (Array.isArray(d.cuts)) setCuts(d.cuts)
-    setMusic(d.music || { trackId: null, volume: 0.22, duck: true, fade: true })
+    setMusic(normalizeMusic(d.music))
     if (Array.isArray(d.captionLines)) setCaptionLines(d.captionLines)
     setCaptionsEdited(!!d.captionsEdited)
     captionsEditedRef.current = !!d.captionsEdited
@@ -747,9 +749,10 @@ export default function VideoEditor({ piece = null, embedded = false, onBack = n
     // EXACT (possibly edited) caption words so the bake matches the preview.
     captionWords: lines.flatMap((l) => l.words),
     overlays: overlays.map((o) => ({ role: o.role, text: o.text, x: o.x, y: o.y, size: o.size, color: o.color, in: o.in, out: o.out })),
-    // Music bed (WS3.3): the server resolves the URL from trackId (source of
-    // truth), so we send only the id + mix options. Omitted when no track picked.
-    ...(music.trackId ? { music: { trackId: music.trackId, volume: music.volume, duck: music.duck, fade: music.fade } } : {}),
+    // Sound choice (video-editor/sound.js): Music / No sound leave the recorded
+    // sound out (sourceAudio:false); Music sends the track id + mix options and
+    // the server resolves the URL. Original sends nothing (old path).
+    ...soundRenderFields(music),
   })
   // Render the current edit into a finished clip and resolve with its blob.
   //
@@ -1359,7 +1362,9 @@ export default function VideoEditor({ piece = null, embedded = false, onBack = n
       </div>
       {adExportOpen && (
         <AdVideoExportModal
-          clip={{ assetId, startSec, durationSec, captionText: captionSummary(), overlayPosition: caption.position, overlaySize: caption.size, title: asset?.display_title || asset?.filename }}
+          // edit: the ad is cut from this edit (sound choice, subtitles, text
+          // overlays, music, grade), the same body a reel render sends.
+          clip={{ assetId, startSec, durationSec, captionText: captionSummary(), overlayPosition: caption.position, overlaySize: caption.size, title: asset?.display_title || asset?.filename, edit: renderBody() }}
           onClose={() => setAdExportOpen(false)}
         />
       )}

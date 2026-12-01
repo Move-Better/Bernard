@@ -1,7 +1,8 @@
 import { ROLE_FS, clamp, fmt, isOverlaySel } from './constants'
 import { CAPTION_BASE_FS_PCT, CAPTION_SIZE_SCALE, captionCss, normCaptionText } from './captions'
 import { gradeToCanvasFilter } from '@/lib/gradeParams'
-import { AlertCircle, Pause, Play } from 'lucide-react'
+import { normalizeMusic, previewMuted } from './sound'
+import { AlertCircle, Music, Pause, Play, VolumeX } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 // ── CANVAS ───────────────────────────────────────────────────────────────────
@@ -69,6 +70,7 @@ export function Canvas({ ctx }) {
           {editVideoUrl ? (
             <video
               ref={videoRef} src={editVideoUrl} poster={editPoster} preload="metadata" playsInline
+              muted={previewMuted(ctx.music)}
               className="absolute inset-0 h-full w-full object-cover"
               style={{ filter: gradeToCanvasFilter(grade), transform: kbTransform || `scale(${z})`, transformOrigin: kbTransform ? 'center' : `${reframe.x}% ${reframe.y}%` }}
               onLoadedMetadata={(e) => ctx.setVideoDuration(e.target.duration)}
@@ -78,6 +80,15 @@ export function Canvas({ ctx }) {
               onTimeUpdate={(e) => ctx.handleTimeUpdate(e.target.currentTime)}
             />
           ) : <div className="flex h-full items-center justify-center text-sm text-white/60">No video</div>}
+          {/* Sound choice badge: the preview is muted for Music / No sound, so say
+              why, matching what the export will carry (video-editor/sound.js). */}
+          {editVideoUrl && previewMuted(ctx.music) && (
+            <span className="pointer-events-none absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-3xs font-medium text-white">
+              {normalizeMusic(ctx.music).sound === 'music'
+                ? <><Music className="h-3 w-3" aria-hidden="true" />Music</>
+                : <><VolumeX className="h-3 w-3" aria-hidden="true" />No sound</>}
+            </span>
+          )}
           {/* Undecodable source → a scrim over the poster with an explanation,
               so the dead play button has a reason instead of failing silently.
               Only appears on the error path; playable videos never see it. */}

@@ -345,6 +345,12 @@ export function runFfmpeg(args) {
  * @param {number} [params.speed]        — playback speed 0.5..2 (default 1). Applied to the FULLY
  *                                         composited frame (setpts) + audio (atempo) so captions/
  *                                         overlays speed in sync; output duration scales by 1/speed.
+ * @param {boolean} [params.sourceAudio] — keep the sound recorded with the video (default true).
+ *                                         false = the editor's Sound "Music" or "No sound" choice:
+ *                                         the recorded sound never reaches the output, so the clip
+ *                                         carries the music bed alone or is silent. Subtitles are
+ *                                         independent (Q, 2026-12-01): the Whisper/caption pass
+ *                                         still reads the source audio.
  * @returns {Promise<{buffer: Buffer, width: number, height: number, channel: string, hadSubtitles: boolean, words: Array|null}>}
  */
 const OVERLAY_SIZE_SCALE = { small: 0.75, medium: 1.0, large: 1.35 }
@@ -361,7 +367,7 @@ const OVERLAY_SIZE_SCALE = { small: 0.75, medium: 1.0, large: 1.35 }
 // control ends up lying about what it will export.
 export const CAPTION_BASE_FS = 0.068
 
-export async function renderVideoChannel({ videoUrl, channel, captionText, workspace, staffName, startSec, durationSec, subtitles = true, overlayPosition, overlaySize, captionSizeScale: captionSizeScaleIn, captionAccent, captionWords, captionAnim, captionStyle, grade, reframe, kenBurns, overlays, speed, cuts, music }) {
+export async function renderVideoChannel({ videoUrl, channel, captionText, workspace, staffName, startSec, durationSec, subtitles = true, overlayPosition, overlaySize, captionSizeScale: captionSizeScaleIn, captionAccent, captionWords, captionAnim, captionStyle, grade, reframe, kenBurns, overlays, speed, cuts, music, sourceAudio = true }) {
   const spec = VIDEO_CHANNEL_SPECS[channel]
   if (!spec) throw new Error(`Unknown video channel: ${channel}`)
 
@@ -744,12 +750,15 @@ export async function renderVideoChannel({ videoUrl, channel, captionText, works
     // -t scales by 1/spd so slow-mo isn't truncated.
     const spd = Math.min(2, Math.max(0.5, Number(speed) || 1))
     const speedActive = Math.abs(spd - 1) > 0.01
-    let audioOut = renderAudioMap
+    // The recorded sound that reaches the OUTPUT. Dropped when the editor's Sound
+    // choice is Music or No sound; the caption pass above still used audioMap.
+    const voiceMap = sourceAudio === false ? null : renderAudioMap
+    let audioOut = voiceMap
     if (speedActive) {
       filterComplex.push(`${finalOutput}setpts=${(1 / spd).toFixed(5)}*PTS[sped]`)
       finalOutput = '[sped]'
-      if (renderAudioMap) {
-        filterComplex.push(`[${renderAudioMap}]atempo=${spd.toFixed(4)}[aout]`)
+      if (voiceMap) {
+        filterComplex.push(`[${voiceMap}]atempo=${spd.toFixed(4)}[aout]`)
         audioOut = '[aout]'
       }
     }
@@ -827,7 +836,7 @@ export async function renderVideoChannel({ videoUrl, channel, captionText, works
         '-c:a', 'aac',
         '-b:a', '160k',
       )
-    } else if (renderAudioMap) {
+    } else if (audioOut) {
       ffmpegArgs.push(
         '-map', audioOut,                // decodable audio stream (atempo'd [aout] when sped)
         '-c:a', 'aac',

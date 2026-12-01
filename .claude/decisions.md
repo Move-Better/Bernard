@@ -657,3 +657,9 @@ Kill criterion: if it raises nothing real by the revisit date, remove the cron. 
 **Effect, measured 2026-11-19 on movebetter.** Restricted: Aimy, Sophie, Tyler, Zach, Whitney (unless she is a Clerk org admin) and the e2e login. Unchanged: Dr. Q (owner row), Aj and Alli (producers).
 
 **Kill criterion / revisit 2026-12-19.** If any Team member reports a page or action they need that is now 403, or the e2e smoke fails on role, the capability template for `clinician` is wrong, not the lock; tune the template. Revisit then.
+
+## 2026-12-01 — Clip editor Sound choice: Original audio / Music / No sound (Q, mockup signed off)
+From feedback 02f8527d (a staff member, 11-25: "an option to fully remove audio"); job per Q: ads and reels from Library footage with no recorded sound and a text overlay. Mockup: `.claude/mockups/remove-original-audio.html` (v6).
+- **Three choices in the editor's Sound tab (was "Music").** Music plays a track *instead of* the recorded sound; music mixed under the voice is gone (0 of 54 saved drafts in any workspace had ever used it). **Subtitles are independent** of the choice and stay in the Subtitles tab (Q declined auto-off).
+- **"Export as ad" now cuts from the editor's edit** (sound choice, subtitles, text overlays, music, grade) through the same `resolveClipRender` path as a reel. Before, it re-rendered the raw clip window: sound always on, subtitles always burned, overlays dropped.
+- **Kill criterion:** if no reel or ad has gone out with the sound set to Music or No sound by **2027-02-01**, look again (count `media_assets.video_edit_draft->'music'->>'sound'`). Revisit-by: 2027-02-01.

@@ -1,0 +1,248 @@
+<title>Remove Original Sound</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: lead, one rules box, then the clip editor's rail + Sound panel + preview as TODAY and CHANGE panes, rebuilt from Bernard's tokens, IconRail.jsx, MusicInspector.jsx and the editor's segmented-button style (segBtn). */
+:root {
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(222 47% 8%);
+  --card: hsl(0 0% 100%);
+  --primary: hsl(186 83% 27%);
+  --primary-fg: hsl(0 0% 100%);
+  --primary-5: hsl(186 83% 27% / .05);
+  --primary-8: hsl(186 83% 27% / .08);
+  --primary-10: hsl(186 83% 27% / .10);
+  --muted: hsl(220 14% 96%);
+  --muted-fg: hsl(215 19% 34%);
+  --border: hsl(214 32% 91%);
+  --page: hsl(210 20% 97%);
+  --canvas: hsl(222 30% 14%);
+  --change: hsl(32 95% 44%);
+  --change-bg: hsl(32 95% 44% / .10);
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --background: hsl(222 30% 9%); --foreground: hsl(210 20% 94%); --card: hsl(222 26% 12%);
+  --primary: hsl(186 60% 48%); --primary-fg: hsl(222 30% 9%); --primary-5: hsl(186 60% 48% / .08); --primary-8: hsl(186 60% 48% / .12); --primary-10: hsl(186 60% 48% / .16);
+  --muted: hsl(222 20% 18%); --muted-fg: hsl(215 16% 70%); --border: hsl(222 18% 24%);
+  --page: hsl(222 30% 7%); --canvas: hsl(222 30% 4%); --change: hsl(32 95% 60%); --change-bg: hsl(32 95% 60% / .14); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --background: hsl(222 30% 9%); --foreground: hsl(210 20% 94%); --card: hsl(222 26% 12%);
+  --primary: hsl(186 60% 48%); --primary-fg: hsl(222 30% 9%); --primary-5: hsl(186 60% 48% / .08); --primary-8: hsl(186 60% 48% / .12); --primary-10: hsl(186 60% 48% / .16);
+  --muted: hsl(222 20% 18%); --muted-fg: hsl(215 16% 70%); --border: hsl(222 18% 24%);
+  --page: hsl(222 30% 7%); --canvas: hsl(222 30% 4%); --change: hsl(32 95% 60%); --change-bg: hsl(32 95% 60% / .14); color-scheme: dark; }
+
+body { background: var(--page); color: var(--foreground); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+.wrap { padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1 { font-size: 24px; margin: 0; text-wrap: balance; }
+h2 { font-size: 17px; margin: 0 0 4px; text-wrap: balance; }
+p { margin: 0; }
+.lead { max-width: 70ch; color: var(--muted-fg); }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.theme-btn { border: 1px solid var(--border); background: var(--card); color: var(--foreground); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; max-width: 900px; }
+.box h3 { margin: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-fg); }
+.rules { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.ask { border-top: 1px solid var(--border); padding-top: 10px; font-size: 13px; }
+.src { font-size: 12px; color: var(--muted-fg); }
+
+.panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 16px; }
+.pane { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-fg); }
+.tag.chg { color: var(--change); }
+.note { font-size: 12.5px; color: var(--muted-fg); max-width: 75ch; }
+
+.editor { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--background); min-height: 470px; }
+.rail { width: 64px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--card); display: flex; flex-direction: column; gap: 2px; padding: 8px 4px; }
+.ri { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 8px; font-size: 10px; color: var(--muted-fg); }
+.ri svg { width: 16px; height: 16px; }
+.ri.on { background: var(--primary-10); color: var(--primary); font-weight: 600; }
+.ri.renamed { box-shadow: inset 0 0 0 1.5px var(--change); }
+.insp { width: 272px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--card); padding: 12px; display: grid; align-content: start; gap: 12px; }
+.canvas { flex: 1; min-width: 0; background: var(--canvas); display: grid; place-items: center; padding: 16px; }
+.frame { width: min(150px, 100%); aspect-ratio: 9/16; border-radius: 8px; background: linear-gradient(160deg, hsl(200 25% 32%), hsl(210 30% 18%)); position: relative; }
+.ov { position: absolute; top: 16%; left: 50%; transform: translateX(-50%); background: hsl(0 0% 100% / .94); color: hsl(222 47% 8%); font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+.sub { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); background: hsl(0 0% 0% / .6); color: hsl(0 0% 100%); font-size: 9px; padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+.badge { position: absolute; top: 8px; right: 8px; display: inline-flex; gap: 4px; align-items: center; background: hsl(0 0% 0% / .55); color: hsl(0 0% 100%); font-size: 10px; padding: 2px 6px; border-radius: 999px; }
+.badge svg { width: 11px; height: 11px; }
+
+.lbl { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-fg); }
+.lbl i { font-style: normal; opacity: .7; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.seg button { display: grid; justify-items: center; gap: 2px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); border-radius: 6px; padding: 6px 2px; font: inherit; font-size: 11px; font-weight: 500; cursor: pointer; }
+.seg button svg { width: 15px; height: 15px; }
+.seg button[aria-checked="true"] { border-color: var(--primary); background: var(--primary-8); color: var(--primary); font-weight: 600; }
+.newwrap { position: relative; border-radius: 8px; padding: 8px; margin: -8px; box-shadow: inset 0 0 0 1.5px var(--change); background: var(--change-bg); display: grid; gap: 8px; }
+.newtag { position: absolute; top: -9px; right: 8px; background: var(--change); color: hsl(0 0% 100%); font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 0 6px; border-radius: 4px; }
+.say { font-size: 11px; color: var(--muted-fg); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; background: var(--muted); color: var(--muted-fg); }
+.chip.on { background: var(--primary); color: var(--primary-fg); }
+.track { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.track.on { border-color: var(--primary); background: var(--primary-5); }
+.play { width: 28px; height: 28px; flex-shrink: 0; border-radius: 6px; background: var(--primary-10); display: grid; place-items: center; color: var(--primary); }
+.play svg { width: 14px; height: 14px; }
+.tmeta { min-width: 0; flex: 1; }
+.tt { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts { font-size: 10px; color: var(--muted-fg); }
+.add { font-size: 10px; font-weight: 600; color: var(--primary); }
+.check { color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; }
+.settings { border-top: 1px solid var(--border); padding-top: 12px; display: grid; gap: 10px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rt { font-size: 12px; font-weight: 600; }
+.rs { font-size: 10px; color: var(--muted-fg); }
+.sw { position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--muted); flex-shrink: 0; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: hsl(0 0% 100%); box-shadow: 0 1px 2px hsl(0 0% 0% / .2); }
+.sw.on { background: var(--primary); }
+.sw.on::after { left: 18px; }
+.vh { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted-fg); margin-bottom: 4px; }
+.bar { height: 4px; border-radius: 999px; background: var(--muted); position: relative; }
+.bar span { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--primary); }
+.bar span::after { content: ""; position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
+.fine { font-size: 10px; color: var(--muted-fg); }
+
+@media (max-width: 640px) {
+  .editor { flex-direction: column; }
+  .rail { width: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .insp { width: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .canvas { min-height: 260px; }
+}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div style="display:grid;gap:8px;min-width:0">
+      <h1>Sound: three choices</h1>
+      <p class="lead">In the clip editor, the "Music" tab becomes "Sound" and opens on three choices: Original audio, Music, or No sound. Only the choice you pick shows its settings. Reels and ad exports both use it.</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button">Dark</button>
+  </div>
+
+  <section class="box">
+    <h3>How each choice works</h3>
+    <ul class="rules">
+      <li><b>Original audio</b> (the default): the sound recorded with the video, exactly as today.</li>
+      <li><b>Music</b>: a track from the music library plays instead of the recorded sound. Volume and fade work as today.</li>
+      <li><b>No sound</b>: silent.</li>
+      <li><b>Subtitles are separate.</b> None of the three choices touches them. Turn subtitles on or off in the Subtitles tab, as today. A silent ad with only a text overlay is: No sound here, then Subtitles → Off.</li>
+      <li>The choice saves with the clip, and "Export as ad" follows it, along with your subtitle setting and text overlays.</li>
+    </ul>
+    <p class="ask"><b>Settled so far (Q, 1 December):</b> three choices in a Sound tab; Music replaces the recorded voice, so music quietly under the voice goes away (no clip has used it: 0 of 54 editor drafts); subtitles are independent of sound. <b>Waiting on:</b> sign-off of this mockup before any build.</p>
+    <p class="src">Built from IconRail.jsx, MusicInspector.jsx and the music library on main. Move Better's library has 1 track, shown as it is named. Click the three choices on the right.</p>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <h2>The clip editor's Sound panel</h2>
+    <div class="panes">
+      <div class="pane">
+        <span class="tag">Today (Music tab)</span>
+        <div class="editor">
+          <div class="rail" data-rail="Music"></div>
+          <div class="insp">
+            <p class="lbl">Music library <i>· licensed</i></p>
+            <div class="chips"><span class="chip on">all</span><span class="chip">calm</span></div>
+            <div data-track="off"></div>
+          </div>
+          <div class="canvas"><div class="frame"><span class="ov">3 desk stretches</span><span class="sub">so when you sit all day…</span></div></div>
+        </div>
+        <p class="note">The recorded sound always plays. There is no way to turn it off.</p>
+      </div>
+      <div class="pane">
+        <span class="tag chg">Change (Sound tab)</span>
+        <div class="editor">
+          <div class="rail" data-rail="Sound"></div>
+          <div class="insp" id="liveInsp"></div>
+          <div class="canvas"><div class="frame" id="liveFrame"></div></div>
+        </div>
+        <p class="note" id="liveNote"></p>
+      </div>
+    </div>
+    <p class="note">The overlay text "3 desk stretches" and the subtitle line are placeholders showing where each sits, not real content. The subtitle line stays in every choice because subtitles are set in their own tab.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var I = {
+    scissors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>',
+    film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"/></svg>',
+    sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg>',
+    captions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg>',
+    music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>',
+    type: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>',
+    vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
+    volx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
+    check: '<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+  document.querySelectorAll('[data-rail]').forEach(function (el) {
+    var name = el.getAttribute('data-rail');
+    var items = [['Moments', 'scissors'], ['Reframe', 'film'], ['Grade', 'sparkles'], ['Subtitles', 'captions'], [name, name === 'Sound' ? 'vol' : 'music'], ['Transcript', 'file'], ['Text', 'type']];
+    el.innerHTML = items.map(function (it) {
+      var on = it[0] === name;
+      return '<div class="ri' + (on ? ' on' : '') + (on && name === 'Sound' ? ' renamed' : '') + '">' + I[it[1]] + '<span>' + it[0] + '</span></div>';
+    }).join('');
+  });
+  function track(on) {
+    return '<div class="track' + (on ? ' on' : '') + '"><span class="play">' + I.play + '</span><div class="tmeta"><p class="tt">prettyjohn1-hip-hop-hip-hop-beat-525029</p><p class="ts">calm · 1:36</p></div>' + (on ? I.check : '<span class="add">Add</span>') + '</div>';
+  }
+  document.querySelectorAll('[data-track]').forEach(function (el) { el.innerHTML = track(false); });
+
+  var mode = 'original';
+  var opts = [['original', 'Original audio', I.vol], ['music', 'Music', I.music], ['none', 'No sound', I.volx]];
+  function render() {
+    var seg = '<div class="seg" role="radiogroup" aria-label="Sound">' + opts.map(function (o) {
+      return '<button type="button" role="radio" data-mode="' + o[0] + '" aria-checked="' + (mode === o[0]) + '">' + o[2] + '<span>' + o[1] + '</span></button>';
+    }).join('') + '</div>';
+    var body = '';
+    if (mode === 'original') {
+      body = '<p class="say">Plays the sound recorded with this video.</p>';
+    } else if (mode === 'none') {
+      body = '<p class="say">This clip exports with no sound.</p>';
+    } else {
+      body = '<p class="say">Plays a track instead of the recorded sound.</p>';
+    }
+    var html = '<p class="lbl">Sound</p><div class="newwrap"><span class="newtag">New</span>' + seg + body + '</div>';
+    if (mode === 'music') {
+      html += '<p class="lbl">Music library <i>· licensed</i></p><div class="chips"><span class="chip on">all</span><span class="chip">calm</span></div>' + track(true) +
+        '<div class="settings">' +
+          '<div><div class="vh"><span>Music volume</span><span>22%</span></div><div class="bar"><span style="width:36.7%"></span></div></div>' +
+          '<div class="row"><p class="rt">Fade in / out</p><span class="sw on" role="img" aria-label="Switch on"></span></div>' +
+        '</div>';
+    }
+    document.getElementById('liveInsp').innerHTML = html;
+    var frame = '<span class="ov">3 desk stretches</span>';
+    frame += '<span class="sub">so when you sit all day…</span>';
+    if (mode === 'none') frame += '<span class="badge">' + I.volx + 'No sound</span>';
+    if (mode === 'music') frame += '<span class="badge">' + I.music + 'Music</span>';
+    document.getElementById('liveFrame').innerHTML = frame;
+    document.getElementById('liveNote').textContent = mode === 'original'
+      ? 'Original audio: works exactly as today.'
+      : mode === 'music'
+        ? 'Music: the preview plays the track. The reel and every ad size export with the track only. "Auto-duck under voice" is gone, because there is no voice to duck under.'
+        : 'No sound: the preview is muted. The reel and every ad size export silent.';
+    document.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.addEventListener('click', function () { mode = b.getAttribute('data-mode'); render(); var f = document.querySelector('[data-mode="' + mode + '"]'); if (f) f.focus(); });
+    });
+  }
+  render();
+
+  var btn = document.getElementById('themeBtn');
+  function current() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t) return t;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function label() { btn.textContent = current() === 'dark' ? 'Light' : 'Dark'; }
+  btn.addEventListener('click', function () {
+    var next = current() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('mock-theme', next); } catch (e) {}
+    label();
+  });
+  try { var saved = localStorage.getItem('mock-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+  label();
+})();
+</script>

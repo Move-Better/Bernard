@@ -13,7 +13,13 @@
 //
 // Body:
 //   { assetId, aspect, captionText?, startSec?, durationSec?,
-//     overlayPosition?, overlaySize? }
+//     overlayPosition?, overlaySize?, edit? }
+//
+// edit (optional): the clip editor's render body (VideoEditor renderBody). When
+// present, the ad is cut from the EDIT, not the raw clip window: it goes through
+// the same resolveClipRender + videoRenderOptions as a reel, so the Sound choice,
+// subtitles on/off, text overlays, music, grade and cuts all carry over. Without
+// it (older callers) the render is the original raw-window one, byte-identical.
 //
 // Auth: Clerk JWT + workspace org-id check + video_pipeline_enabled gate.
 // Response 200: { aspect, url, width, height, durationSec }
@@ -28,6 +34,7 @@ import { enforceLimit } from '../_lib/ratelimit.js'
 import { ALL_KNOWN_ROLES } from '../_lib/roles.js'
 import { workspaceContext } from '../_lib/workspaceContext.js'
 import { renderVideoChannel } from '../_lib/brandRenderVideo.js'
+import { resolveClipRender, videoRenderOptions } from '../_lib/renderClipCore.js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY
@@ -117,20 +124,46 @@ export default async function handler(req, res) {
   const overlayPosition = ['top', 'center', 'bottom'].includes(body.overlayPosition) ? body.overlayPosition : undefined
   const overlaySize = ['small', 'medium', 'large'].includes(body.overlaySize) ? body.overlaySize : undefined
 
+  // Cut from the editor's edit when one is sent (see header). resolveClipRender
+  // re-validates every field and resolves music server-side, exactly as for a reel.
+  let renderArgs = {
+    videoUrl: asset.blob_url,
+    channel,
+    captionText,
+    workspace: ws,
+    staffName,
+    startSec,
+    durationSec,
+    subtitles: true,
+    overlayPosition,
+    overlaySize,
+  }
+  let outDurationSec = durationSec ?? null
+  if (body.edit && typeof body.edit === 'object' && !Array.isArray(body.edit)) {
+    // The edit names its own source (VideoEditor's editAssetId: the raw,
+    // un-captioned source of a baked auto-reel) and its window is relative to
+    // THAT source, so keep it. resolveClipRender re-checks it is this
+    // workspace's, not archived, and consent-cleared.
+    const resolved = await resolveClipRender({
+      ws,
+      body: { ...body.edit, assetId: body.edit.assetId || assetId, channels: [channel], captionText },
+    })
+    if (!resolved.ok) return res.status(resolved.status).json({ error: resolved.error })
+    if (!resolved.params.isVideo) return res.status(400).json({ error: 'not_a_video' })
+    renderArgs = {
+      videoUrl: resolved.asset.blob_url,
+      channel,
+      captionText: resolved.params.captionText,
+      workspace: ws,
+      staffName: resolved.params.staffName,
+      ...videoRenderOptions(resolved.params, channel),
+    }
+    outDurationSec = resolved.params.durationSec ?? null
+  }
+
   let render
   try {
-    render = await renderVideoChannel({
-      videoUrl: asset.blob_url,
-      channel,
-      captionText,
-      workspace: ws,
-      staffName,
-      startSec,
-      durationSec,
-      subtitles: true,
-      overlayPosition,
-      overlaySize,
-    })
+    render = await renderVideoChannel(renderArgs)
   } catch (e) {
     console.error('[ads/render-video] render failed:', e?.stack || e?.message || e)
     console.error('[handler] render_failed:', e?.message)
@@ -158,6 +191,6 @@ export default async function handler(req, res) {
     url: blob.url,
     width: render.width,
     height: render.height,
-    durationSec: durationSec ?? null,
+    durationSec: outDurationSec,
   })
 }

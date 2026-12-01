@@ -14,6 +14,7 @@ const PAIRS = [
   ['Media', 'MediaInspector.jsx'],
   ['Grade', 'GradeInspector.jsx'],
   ['Subtitles', 'CaptionInspector.jsx'],
+  ['Sound', 'MusicInspector.jsx'],
   ['Transcript', 'TranscriptInspector.jsx'],
   ['Text', 'OverlayInspector.jsx'],
 ]
@@ -21,7 +22,7 @@ const PAIRS = [
 describe('video editor tab names', () => {
   it('lists the signed-off tabs in order', () => {
     const labels = [...rail.matchAll(/label: '([^']+)'/g)].map((m) => m[1])
-    expect(labels).toEqual(['Words', 'Moments', 'Reframe', 'Media', 'Grade', 'Subtitles', 'Music', 'Transcript', 'Text'])
+    expect(labels).toEqual(['Words', 'Moments', 'Reframe', 'Media', 'Grade', 'Subtitles', 'Sound', 'Transcript', 'Text'])
   })
   it.each(PAIRS)('the %s tab opens a panel headed %s', (label, file) => {
     expect(rail).toContain(`label: '${label}'`)
