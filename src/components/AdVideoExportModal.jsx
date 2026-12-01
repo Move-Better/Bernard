@@ -30,7 +30,7 @@ function baseName(name) {
  * SOURCE video using the clip window — one ffmpeg re-encode per aspect, in
  * sequence, downloading each as it completes.
  *
- * @param {{ clip: { assetId: string, startSec?: number, durationSec?: number, captionText?: string, overlayPosition?: string, overlaySize?: string, title?: string }, onClose: () => void }} props
+ * @param {{ clip: { assetId: string, startSec?: number, durationSec?: number, captionText?: string, overlayPosition?: string, overlaySize?: string, title?: string, edit?: Object }, onClose: () => void }} props
  */
 export default function AdVideoExportModal({ clip, onClose }) {
   const base = baseName(clip?.title)
@@ -67,6 +67,7 @@ export default function AdVideoExportModal({ clip, onClose }) {
           captionText: clip.captionText,
           overlayPosition: clip.overlayPosition,
           overlaySize: clip.overlaySize,
+          edit: clip.edit,
         })
         setResults((r) => ({ ...r, [aspect]: { status: 'done', url: out.url } }))
         await downloadBlobFile(out.url, `${base}-${aspect.replace(':', 'x')}.mp4`)

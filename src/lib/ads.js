@@ -24,11 +24,13 @@ export function renderAdPack({ sourceUrl, aspects, treatment, templateId }) {
  * @param {{ assetId: string, aspect: string, startSec?: number, durationSec?: number, captionText?: string, overlayPosition?: string, overlaySize?: string }} params
  * @returns {Promise<{ aspect: string, url: string, width: number, height: number }>}
  */
-export function renderAdVideo({ assetId, aspect, startSec, durationSec, captionText, overlayPosition, overlaySize }) {
+export function renderAdVideo({ assetId, aspect, startSec, durationSec, captionText, overlayPosition, overlaySize, edit }) {
   return /** @type {any} */ (apiFetch('/api/ads/render-video', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ assetId, aspect, startSec, durationSec, captionText, overlayPosition, overlaySize }),
+    // edit (optional): the clip editor's render body; the server then cuts the ad
+    // from the edit instead of the raw clip window (api/ads/render-video.js).
+    body: JSON.stringify({ assetId, aspect, startSec, durationSec, captionText, overlayPosition, overlaySize, ...(edit ? { edit } : {}) }),
   }))
 }
 

@@ -108,6 +108,10 @@ export async function resolveClipRender({ ws, body = {} }) {
       }
     }
   }
+  // Sound choice (Q, 2026-12-01): the editor sends sourceAudio:false for its
+  // "Music" and "No sound" choices, so the recorded sound is left out of the
+  // render. Absent / anything else = keep it (byte-identical old path).
+  const sourceAudio = body.sourceAudio === false ? false : undefined
   // Edited-captions override: when the editor sends caption words explicitly (the
   // user fixed a word), use them verbatim (already window-relative, 0-based)
   // instead of slicing the source's transcript_words.
@@ -175,7 +179,7 @@ export async function resolveClipRender({ ws, body = {} }) {
     captionText, staffName, channels, isVideo, isPhoto,
     startSec, durationSec, subtitles, overlayPosition, overlaySize,
     captionAccent, captionAnim, captionStyle, cuts, grade, reframe, kenBurns,
-    overlays, speed, music, captionWords,
+    overlays, speed, music, captionWords, sourceAudio,
   }
 
   return { ok: true, asset, params }
@@ -219,13 +223,47 @@ export function resolveChannelOverlayPosition(overlayPosition, channel) {
   return overlayPosition
 }
 
-export async function runClipRender({ ws, asset, params }) {
+/**
+ * The edit-specific options renderVideoChannel takes, from resolveClipRender's
+ * params. One list shared by runClipRender and the ad export
+ * (api/ads/render-video.js), so a reel and an ad cut from the same edit get the
+ * same sound, subtitles, overlays and grade. Unset options are omitted so the
+ * renderer's own defaults apply.
+ *
+ * @param {Object} params  resolveClipRender's params
+ * @param {string} channel the video channel being rendered
+ * @returns {Object}
+ */
+export function videoRenderOptions(params, channel) {
   const {
-    captionText, staffName, channels, isPhoto,
     startSec, durationSec, subtitles, overlayPosition, overlaySize,
     captionAccent, captionAnim, captionStyle, cuts, grade, reframe, kenBurns,
-    overlays, speed, music, captionWords,
+    overlays, speed, music, captionWords, sourceAudio,
   } = params
+  const chOverlayPosition = resolveChannelOverlayPosition(overlayPosition, channel)
+  return {
+    ...(startSec !== undefined ? { startSec } : {}),
+    ...(durationSec !== undefined ? { durationSec } : {}),
+    ...(subtitles !== undefined ? { subtitles } : {}),
+    ...(chOverlayPosition !== undefined ? { overlayPosition: chOverlayPosition } : {}),
+    ...(overlaySize !== undefined ? { overlaySize } : {}),
+    ...(captionAccent !== undefined ? { captionAccent } : {}),
+    ...(captionAnim !== undefined ? { captionAnim } : {}),
+    ...(captionStyle !== undefined ? { captionStyle } : {}),
+    ...(cuts && cuts.length ? { cuts } : {}),
+    ...(captionWords && captionWords.length ? { captionWords } : {}),
+    ...(grade ? { grade } : {}),
+    ...(reframe ? { reframe } : {}),
+    ...(kenBurns ? { kenBurns } : {}),
+    ...(overlays ? { overlays } : {}),
+    ...(speed ? { speed } : {}),
+    ...(music ? { music } : {}),
+    ...(sourceAudio === false ? { sourceAudio: false } : {}),
+  }
+}
+
+export async function runClipRender({ ws, asset, params }) {
+  const { captionText, staffName, channels, isPhoto } = params
 
   const renders = []
   const errors = []
@@ -236,8 +274,6 @@ export async function runClipRender({ ws, asset, params }) {
       const safeFilename = (asset.filename || 'render')
         .replace(/[^\w.-]/g, '_')
         .replace(/\.\w+$/, '')
-
-      const chOverlayPosition = resolveChannelOverlayPosition(overlayPosition, channel)
 
       if (isPhoto) {
         const { buffer, width, height } = await renderPhotoChannel({
@@ -265,22 +301,7 @@ export async function runClipRender({ ws, asset, params }) {
           captionText,
           workspace: ws,
           staffName,
-          ...(startSec !== undefined ? { startSec } : {}),
-          ...(durationSec !== undefined ? { durationSec } : {}),
-          ...(subtitles !== undefined ? { subtitles } : {}),
-          ...(chOverlayPosition !== undefined ? { overlayPosition: chOverlayPosition } : {}),
-          ...(overlaySize !== undefined ? { overlaySize } : {}),
-          ...(captionAccent !== undefined ? { captionAccent } : {}),
-          ...(captionAnim !== undefined ? { captionAnim } : {}),
-          ...(captionStyle !== undefined ? { captionStyle } : {}),
-          ...(cuts && cuts.length ? { cuts } : {}),
-          ...(captionWords && captionWords.length ? { captionWords } : {}),
-          ...(grade ? { grade } : {}),
-          ...(reframe ? { reframe } : {}),
-          ...(kenBurns ? { kenBurns } : {}),
-          ...(overlays ? { overlays } : {}),
-          ...(speed ? { speed } : {}),
-          ...(music ? { music } : {}),
+          ...videoRenderOptions(params, channel),
         })
         // Use ws.id (immutable) not ws.slug (mutable) for blob namespacing.
         const pathname = `media/renders/${ws.id}/${asset.id}/${channel}-${safeFilename}.mp4`

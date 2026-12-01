@@ -1,6 +1,6 @@
 import { isOverlaySel } from './constants'
 import EditorIconRail from '@/components/editor/IconRail'
-import { Captions, FileText, Film, MessageSquareText, Music, Repeat, Scissors, Sparkles, Type } from 'lucide-react'
+import { Captions, FileText, Film, MessageSquareText, Repeat, Scissors, Sparkles, Type, Volume2 } from 'lucide-react'
 
 export function IconRail({ ctx }) {
   const { sel, selectKey, overlays, addOverlay, captionPiece, piece } = ctx
@@ -23,7 +23,9 @@ export function IconRail({ ctx }) {
     // the slide and blog editors), so this can be the plain "Subtitles" without
     // the old Caption/caption collision. Tab name = panel heading (audit D).
     { key: 'caption', icon: Captions, label: 'Subtitles' },
-    { key: 'music', icon: Music, label: 'Music' },
+    // Sound: Original audio / Music / No sound (video-editor/sound.js). Key stays
+    // 'music' so saved selections and the inspector switch are unchanged.
+    { key: 'music', icon: Volume2, label: 'Sound' },
     { key: 'transcript', icon: FileText, label: 'Transcript' },
     { key: 'text', icon: Type, label: 'Text' },
   ]
