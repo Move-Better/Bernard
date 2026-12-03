@@ -21,8 +21,9 @@
 //     the whole week with variations of itself.
 //   • a moment is never drafted twice — content_plan_atoms.source_segment_id is
 //     the ledger (that is what migration 179 added it for).
-//   • the week's reel target is a ceiling, counted against reel atoms that
-//     already exist, so re-running is idempotent rather than additive.
+//   • the week's reel target and Instagram target are both ceilings, counted
+//     against atoms that already exist, so re-running is idempotent rather than
+//     additive and a reel never lands on top of a full week.
 
 import { put as blobPut } from '@vercel/blob'
 import { renderVideoChannel } from './brandRenderVideo.js'
@@ -492,8 +493,9 @@ export async function selectReelCandidates({ ws, limit }) {
  * Fill this workspace's open Reel slots for the week: render the top moments and
  * insert a `format='reel'` atom per rendered clip, already linked to its draft.
  *
- * Idempotent — the target is a ceiling counted against reel atoms that already
- * exist for the week, so a re-run with a full week is a no-op.
+ * Idempotent — the reel target is a ceiling counted against the week's reel
+ * atoms, and the Instagram target a ceiling against all its Instagram atoms, so
+ * a re-run with a full week is a no-op.
  *
  * @returns {Promise<{skipped?: string, target?: number, existing?: number, rendered?: number, failed?: number, shortfall?: number}>}
  */
@@ -519,7 +521,14 @@ export async function fillReelSlots({ ws, weekMonday }) {
     existingRows.filter((r) => r.scheduled_at).map((r) => occupancyKey(r.platform, r.scheduled_at)),
   )
 
-  const gap = Math.min(target - existing, MAX_PER_RUN)
+  // A reel is one OF the week's Instagram posts, so it also needs room under the
+  // Instagram target. Counting only reel atoms let a reel land on top of a week
+  // the Strategist had already filled with posts (2 asked for, 3 drafted).
+  // This cron's first ticks of a week run before the Monday plan, so reels get
+  // their share first and the plan tops the week up around them.
+  const igTarget = Number(ws.cadence_policy?.channels?.instagram?.target_per_week) || 0
+  const igFilled = existingRows.filter((r) => r.platform === 'instagram').length
+  const gap = Math.min(target - existing, igTarget - igFilled, MAX_PER_RUN)
   if (gap <= 0) return { target, existing, rendered: 0, failed: 0, shortfall: 0 }
 
   const candidates = await selectReelCandidates({ ws, limit: gap })
