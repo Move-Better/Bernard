@@ -25,7 +25,7 @@ This URL is not a secret in the OWASP sense — knowing it doesn't grant access 
 **Source**: the same secret value lives in **two** places that must stay in sync:
 
 - **Bernard side**: encrypted in `workspace_credentials.secret_ciphertext` for `(workspace='movebetter-animals', service='astro_github')`. Originally also lived as the `BERNARD_PUBLISH_SECRET` env var on the legacy `bernard-animals` Vercel project; that value was marked **Sensitive** there and so `vercel env pull` returns empty for it (see `feedback_vercel_sensitive_env_pull_empty.md`).
-- **Astro deployment side**: env var `NARRATERX_PUBLISH_SECRET` (named for Bernard's old name; `api/publish.ts` in the `movebetteranimal` repo reads exactly this, checked 2026-11-15) on the Vercel project **`movebetteranimalsite`**, the one serving `movebetteranimalchiro.com`. A project named `movebetteranimal` is not it. The `/api/publish` handler compares the inbound `Authorization: Bearer …` header against this env var.
+- **Astro deployment side**: env var `BERNARD_PUBLISH_SECRET` (`api/publish.ts` in the `movebetteranimal` repo reads exactly this, checked 2026-12-03) on the Vercel project **`movebetteranimalsite`**, the one serving `movebetteranimalchiro.com`. A project named `movebetteranimal` is not it. The `/api/publish` handler compares the inbound `Authorization: Bearer …` header against this env var.
 
 The two values **must match byte-for-byte**. A mismatch produces HTTP 401 from the Astro side, which Bernard surfaces as `error: 'auth_failed'` in the publish UI.
 
@@ -55,7 +55,7 @@ Set the env var on the receiving Vercel project (the one that hosts `movebettera
 
 1. Open https://vercel.com → switch to the project `movebetteranimalsite` (it hosts `movebetteranimalchiro.com`).
 2. **Settings → Environment Variables**.
-3. Find `NARRATERX_PUBLISH_SECRET` (the name `api/publish.ts` in the `movebetteranimal` repo reads; check it again if this note is old).
+3. Find `BERNARD_PUBLISH_SECRET` (the name `api/publish.ts` in the `movebetteranimal` repo reads; check it again if this note is old).
 4. Edit → paste the new value → save.
 5. **Redeploy production** so the new value is live. The redeploy isn't optional — Vercel env var changes don't apply to running deployments until the next build.
 
@@ -149,7 +149,7 @@ Value:    <paste the secret here — same value as set on the Astro side>
 Source:   Mirrored in two places that must match byte-for-byte:
             1. Bernard workspace_credentials row (encrypted)
             2. movebetteranimalchiro.com Vercel project env var
-               (NARRATERX_PUBLISH_SECRET on project movebetteranimalsite — check the
+               (BERNARD_PUBLISH_SECRET on project movebetteranimalsite — check the
                 receiver source if unsure)
 Rotation: Generate new with `openssl rand -base64 32`. Paste into the
           Astro Vercel project's env var FIRST and redeploy, then into
@@ -164,7 +164,7 @@ If this 1Password entry is lost:
     project's domain settings in seconds.
   • Field 2 may be recoverable from the Astro deployment's env vars
     (Vercel project movebetteranimalsite → Settings → Environment
-    Variables → reveal the NARRATERX_PUBLISH_SECRET value). If that value is also marked
+    Variables → reveal the BERNARD_PUBLISH_SECRET value). If that value is also marked
     Sensitive (can't be revealed), rotate per the walkthrough above —
     rotation is non-destructive aside from the brief redeploy window.
 ```
@@ -207,7 +207,7 @@ Sensitivity: Sensitive
 ────────────────────────────────────────────
 Value:    <REDACTED — retrieve from legacy bernard-animals Vercel
            project (BERNARD_PUBLISH_SECRET) OR from the receiving
-           Vercel project movebetteranimalsite (NARRATERX_PUBLISH_SECRET).
+           Vercel project movebetteranimalsite (BERNARD_PUBLISH_SECRET).
            If neither side can reveal the existing value, rotate per
            docs/ASTRO_GITHUB_CREDENTIALS.md.>
 
