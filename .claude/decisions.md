@@ -605,6 +605,8 @@ before acting on a "this file is too big" instinct.
 **Kill criterion — revisit-by 2026-12-14.** If 4 weeks after ship the clinician-owned backlog (blog drafts + answers + word sign-offs, 12 today) has not dropped, and PostHog shows team members not opening Home weekly, the screen is not earning attention: stop investing in it and fall back to the escalation nudge.
 
 **Shipped 2026-11-09** as #2750 (tier-read fix, experienceFor, per-role sidebar, TeamHome), #2751 (producer's own-interview row) and #2752 (owner "See Bernard as" switch). Verified live per role: team member gets Home / My stories / Library / My profile and the two-job home; producer gets the 9-place sidebar and the own-interviews row; owner unchanged, and the switch shows the other two screens with a way back on every page. Hidden pages still open by direct link (/week, /overview, /settings/workspace, /usage hard-loaded as a team member). The team-member mockup's "1 blog you already approved is waiting to be published" footnote followed in #2754 (own-scoped `myApprovedBlogs` on week-summary; says "you already approved" only when `approved_by` is the viewer), which also deleted the dead `complete-producer-onboarding` route. Revisit-by 2026-12-14 stands; measure the clinician-owned backlog (12 on ship day) against it.
+Revisited: 2026-12-09 — re-dated, not judged (Q's small-clinic standard, 2026-12-09): too few weeks of use (five by then, with almost nothing published since 2026-10-07) and too few team-member Home visits to judge by the old date. Same criterion and thresholds; a window it names now runs to the new date.
+Revisit-by: 2027-05-09
 
 ## 2026-11-11 — Post editor: keep the unused editor branches (audit option F declined)
 Post editor audit (`.claude/post-editor-audit-2026-11-10.md`) options A–E shipped (#2765–#2770). Option F proposed removing the branches no real post reaches: the video Story composer (0 posts since 2026-07-01; the IG Story lane is disabled, see 2026-07-21) and the shared editor's email, Google Ads, Meta ads and landing-page paths (never created). **Q's call: keep them.** Why: those formats may still be planned, and keeping costs only code size. Don't re-propose removal on usage grounds alone; revisit if one of these formats is formally ruled out, or when the IG Story lane revives (approval capacity, per its own entry) and the composer needs real work.
@@ -617,11 +619,15 @@ Post editor audit (`.claude/post-editor-audit-2026-11-10.md`) options A–E ship
 **Case against.** Hand-tagging 73 photos is chore work and the website could ship without names. Accepted: the people on a photo are what the site shows next to it.
 **Kill criterion — revisit-by 2026-12-14.** If fewer than 36 of the 73 are tagged by then, drop the Needs-people view and tag them in one sitting instead.
 **Open.** Visual-memory index still reads `staff_id`, so it does not see pictured people. Old `created_by` rows stay "not recorded"; no backfill.
+Revisited: 2026-12-09 — re-dated, not judged (Q's small-clinic standard, 2026-12-09): too few tagging sittings (the Needs-people view is four weeks old) to judge by the old date. Same criterion and thresholds; a window it names now runs to the new date.
+Revisit-by: 2027-05-15
 
 ## 2026-11-15 — Daily check that every published blog post still opens (Q)
 
 Decision (Q, by button, after the challenge brief): `api/_routes/cron/check-published-links.js` loads every published blog's `resolved_url` daily and emails the workspace's owners about any a visitor cannot open (one retry; a Cloudflare bot challenge counts as "can't check", not broken). Evidence was thin: 0 of 19 published posts went missing after publishing; the live gaps were a retired domain (narraterx.ai, 404) and links that broke later. The animal site's silent six-month deploy gap (found 2026-11-15) is the failure it would catch.
 Kill criterion: if it raises nothing real by the revisit date, remove the cron. Revisit-by: 2027-02-15
+Revisited: 2026-12-09 — re-dated, not judged (Q's small-clinic standard, 2026-12-09): too few broken posts (none of 19 published posts has ever gone missing, so three months is likely to show none either way) to judge by the old date. Same criterion and thresholds; a window it names now runs to the new date.
+Revisit-by: 2027-05-15
 
 ## 2026-11-16 — Newsletter off; new-patient counts and a leaver button declined (Q)
 
@@ -638,6 +644,8 @@ Kill criterion: if it raises nothing real by the revisit date, remove the cron. 
 **Decisions (Q, 2026-11-16, by button).** Bring the panel back as `/topics`, with a "Visitor question" badge, as a top sidebar row under Stories: the owner sidebar is seven rows, not the six signed off on 2026-11-10. Email the workspace owner on Mondays with a count and a link only (`api/_routes/cron/visitor-question-digest.js`): a visitor's words can carry health details, so they stay in Bernard.
 **Case against.** Built before a single real question arrived. Accepted: it is small, and silent until one does.
 **Kill criterion.** If no real visitor question has been filed by the revisit date, drop the email; keep the page only if Topics is used. Revisit-by: 2027-02-16
+Revisited: 2026-12-09 — re-dated, not judged (Q's small-clinic standard, 2026-12-09): too few visitor questions (none filed yet; the website's filing cutoffs were fixed 2026-11-15) to judge by the old date. Same criterion and thresholds; a window it names now runs to the new date.
+Revisit-by: 2027-05-16
 
 ## 2026-11-16 — F13 video scorer moves from Gemini 2.5 Pro to 3.8 Flash, knowingly weaker on eye contact (Q)
 
@@ -663,3 +671,9 @@ From feedback 02f8527d (a staff member, 11-25: "an option to fully remove audio"
 - **Three choices in the editor's Sound tab (was "Music").** Music plays a track *instead of* the recorded sound; music mixed under the voice is gone (0 of 54 saved drafts in any workspace had ever used it). **Subtitles are independent** of the choice and stay in the Subtitles tab (Q declined auto-off).
 - **"Export as ad" now cuts from the editor's edit** (sound choice, subtitles, text overlays, music, grade) through the same `resolveClipRender` path as a reel. Before, it re-rendered the raw clip window: sound always on, subtitles always burned, overlays dropped.
 - **Kill criterion:** if no reel or ad has gone out with the sound set to Music or No sound by **2027-02-01**, look again (count `media_assets.video_edit_draft->'music'->>'sound'`). Revisit-by: 2027-02-01.
+Revisited: 2026-12-09 — re-dated, not judged (Q's small-clinic standard, 2026-12-09): too few reels and ads going out (no reel has published since early September) to judge by the old date. Same criterion and thresholds; a window it names now runs to the new date.
+Revisit-by: 2027-06-01
+
+## 2026-12-09 — Kill criteria are sized for a small clinic: count events, six months at least (Q)
+Q ruled that suggested kill-criterion dates were too quick for a clinic of eight people (Deep Thought measured a median of 78 days across 137 dates, and revisits closed "too early" or "too thin"). Rule (global, `~/.claude/CLAUDE.md`, Challenge gate line 5): a criterion names how many times the thing must happen before it is judged; its date is when that many will have happened, never under 6 months from the decision; "unused" means 6 months, not 90 days. Delivery deadlines, engineering checks and reviews tied to a fixed meeting or close keep their natural date.
+Applied here today: 5 open dates were too thin to judge and moved, each with its own Revisited line (role screens, pictured people, published-blog link check, visitor-question email, clip Sound choice). Left: the internal-plan tier lock (an engineering check, 2026-12-19), the two answer voice-gate entries (already past 6 months and on Q's "once publishing restarts" trigger since 2026-11-16), the /moments restock-nudge read (2027-01-15, closed by the 2026-11-16 Revisited line in its section), and every date already due, which stays for Q to rule. Bernard's own commands had no 90-day unused window to change. The kill criterion for the standard itself lives in Deep Thought's entry of the same date.
